@@ -816,7 +816,7 @@ namespace Brainy.EditorTools
                 using (MeshReadabilityRestorer restorer = MeshReadabilityRestorer.Enable(sourceMeshes, options.AutoMakeSourceMeshesReadable, report.Messages))
                 {
                     List<MeshTarget> targets = MeshTargetCollector.Collect(workingRoot, options.IncludeInactiveChildren);
-                    Dictionary<int, CachedMeshResult> meshCache = new Dictionary<int, CachedMeshResult>();
+                    Dictionary<Mesh, CachedMeshResult> meshCache = new Dictionary<Mesh, CachedMeshResult>();
 
                     for (int i = 0; i < targets.Count; i++)
                     {
@@ -841,11 +841,10 @@ namespace Brainy.EditorTools
                         report.OriginalVertexCount += sourceMesh.vertexCount;
                         report.OriginalTriangleCount += MeshStats.CountTriangles(sourceMesh);
 
-                        int cacheKey = sourceMesh.GetInstanceID();
-                        if (!meshCache.TryGetValue(cacheKey, out CachedMeshResult cachedResult))
+                        if (!meshCache.TryGetValue(sourceMesh, out CachedMeshResult cachedResult))
                         {
                             cachedResult = CreateCachedMeshResult(sourceMesh, selectedObject.name, options, report);
-                            meshCache.Add(cacheKey, cachedResult);
+                            meshCache.Add(sourceMesh, cachedResult);
                         }
 
                         Undo.RecordObject(target.Component, "Assign Optimized Mesh");
@@ -1029,7 +1028,7 @@ namespace Brainy.EditorTools
 
         private static void UpdateMatchingMeshColliders(
             GameObject root,
-            Dictionary<int, CachedMeshResult> meshCache,
+            Dictionary<Mesh, CachedMeshResult> meshCache,
             bool includeInactiveChildren)
         {
             MeshCollider[] colliders = root.GetComponentsInChildren<MeshCollider>(includeInactiveChildren);
@@ -1043,7 +1042,7 @@ namespace Brainy.EditorTools
                     continue;
                 }
 
-                if (!meshCache.TryGetValue(sharedMesh.GetInstanceID(), out CachedMeshResult result))
+                if (!meshCache.TryGetValue(sharedMesh, out CachedMeshResult result))
                 {
                     continue;
                 }
@@ -1289,7 +1288,7 @@ namespace Brainy.EditorTools
             }
 
             List<MeshTarget> targets = MeshTargetCollector.Collect(root, includeInactiveChildren);
-            HashSet<int> uniqueMeshes = new HashSet<int>();
+            HashSet<Mesh> uniqueMeshes = new HashSet<Mesh>();
             int triangleCount = 0;
             int vertexCount = 0;
 
@@ -1301,7 +1300,7 @@ namespace Brainy.EditorTools
                     continue;
                 }
 
-                uniqueMeshes.Add(mesh.GetInstanceID());
+                uniqueMeshes.Add(mesh);
                 triangleCount += MeshStats.CountTriangles(mesh);
                 vertexCount += mesh.vertexCount;
             }
